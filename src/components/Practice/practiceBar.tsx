@@ -101,12 +101,21 @@ export function BarPop({ anchor, up = false, width = 260, align = 'left', onClos
   useMenuDismiss(true, ref, onClose, false)
   const [pos, setPos] = useState<CSSProperties>({ visibility: 'hidden' })
   useLayoutEffect(() => {
-    const r = anchor?.getBoundingClientRect()
-    if (!r) return
-    const left = align === 'right'
-      ? Math.max(8, Math.min(r.right - width, window.innerWidth - width - 8))
-      : Math.max(8, Math.min(r.left, window.innerWidth - width - 8))
-    setPos(up ? { left, bottom: window.innerHeight - r.top + 8 } : { left, top: r.bottom + 8 })
+    const place = () => {
+      const r = anchor?.getBoundingClientRect()
+      if (!r) return
+      const left = align === 'right'
+        ? Math.max(8, Math.min(r.right - width, window.innerWidth - width - 8))
+        : Math.max(8, Math.min(r.left, window.innerWidth - width - 8))
+      setPos(up ? { left, bottom: window.innerHeight - r.top + 8 } : { left, top: r.bottom + 8 })
+    }
+    place()
+    // the footer moves as the keyboard under it grows (Real size): stay above it
+    const roll = document.querySelector('[data-piano-roll-area]')
+    if (!roll) return
+    const ro = new ResizeObserver(place)
+    ro.observe(roll)
+    return () => ro.disconnect()
   }, [anchor, up, width, align])
   return createPortal(
     <div ref={ref} role="menu" aria-label={label} className="orfeo-modal-glow app-no-drag"

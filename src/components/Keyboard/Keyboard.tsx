@@ -998,6 +998,18 @@ export default function Keyboard() {
           height: keyHeight, background: 'var(--bg-deep)', borderTop: '1px solid var(--state-hover-bg)', transition: 'height 0.15s',
         }}
       >
+        {/* real-size keys: what the song waits for past the screen's edge, named there */}
+        {keyView.real && (['left', 'right'] as const).map(side => {
+          const past = [...waitPulse.keys()].filter(m => { const r = keyRatios[m - min]; return r && (side === 'left' ? r.x + r.width / 2 < 0 : r.x + r.width / 2 > 1) }).sort((a, b) => a - b)
+          if (!past.length) return null
+          const names = past.map(m => getNoteLabel(m, noteNaming === 'hidden' ? 'english' : noteNaming, accidentals)).join(' ')
+          return (
+            <div key={side} role="status" style={{
+              position: 'absolute', bottom: 40, [side]: 8, zIndex: 4, padding: '6px 10px', borderRadius: 6, pointerEvents: 'none',
+              background: 'var(--text-amber)', color: 'var(--text-on-amber)', fontFamily: 'var(--font-ui)', fontSize: 16, fontWeight: 700,
+            }}>{side === 'left' ? `← ${names}` : `${names} →`}</div>
+          )
+        })}
         {/* White keys — placed by the shared key layout (not a flex row), so
             they glide with the piano roll's lanes when the size changes */}
         <div style={{ position: 'absolute', inset: 0 }}>

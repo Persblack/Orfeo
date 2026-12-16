@@ -5,7 +5,7 @@ import {
   keyboardFloats, portableFloatWidth, rollView, FLOAT_MAX_W,
 } from './keyLayout'
 import { fitKeyboard } from './keyboardRange'
-import { keyHeightFor, labelScaleFor } from './keyView'
+import { keyHeightFor, labelScaleFor, realKeysView } from './keyView'
 
 // The layout before portable keyboards (flex row of whites + 0.70 offset black
 // keys), kept here to prove the shared formula still draws 61/73/88 identically.
@@ -99,6 +99,15 @@ export function runKeyLayoutTest(): number {
   }
   const v61 = viewOfRange(36, 96)
   check(rollView(v61, 36, 96).view === v61, 'the roll of 61/73/88 is unchanged')
+  {
+    // real-size keys: middle C where you put it, at any key width, and the roll on the very same keys
+    for (const key of [100, 128.9, 180]) {
+      const v = realKeysView({ key, c: 1500 }, 3840)
+      const k = buildKeyLayoutView(v, 21, 108)
+      check(Math.abs(k[60 - 21].x * 3840 - 1500) < 1e-6 && Math.abs(k[60 - 21].width * 3840 - key) < 1e-6, `middle C at 1500 px, ${key} px wide`)
+      check(rollView(v, 21, 108).view === v, 'the falling notes follow, however few keys fit')
+    }
+  }
   const r25 = rollView(viewOfRange(48, 72), 48, 72)
   check(r25.view.vw === 36 && r25.lo <= 48 && r25.hi >= 72, 'a 25-key roll has 61 keys of lanes around its keys')
   const v25 = viewOfRange(48, 72)

@@ -373,5 +373,5 @@ export function useNativeEngine() {
 
 // Changes that alter WHICH notes play / light: mute, solo, keyboard, visibility, volume/pan/sends
 function trackSig(ts: Tracks) {
-  return ts.map(t => `${t.muted ? 'm' : t.solo ? 's' : '.'}${t.showOnKeyboard ? 'k' : '.'}${t.visible ? 'v' : '.'}`).join('')
+  return ts.map(t => `${t.muted ? 'm' : t.solo ? 's' : '.'}${t.showOnKeyboard ? 'k' : '.'}${t.visible ? 'v' : '.'}${t.practiceQuiet ? 'q' : ''}`).join('')
 }

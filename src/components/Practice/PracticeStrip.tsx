@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Piano, Hand, History, MonitorUp, FoldVertical, Hourglass, Volume2, VolumeX, Check, Layers } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { Piano, Hand, History, MonitorUp, FoldVertical, Hourglass, Volume2, VolumeX, Check, Layers, Ruler, Minus, Plus } from 'lucide-react'
 import { useStore } from '../../store'
 import { useMidiSettings } from '../../store/midiSettings'
 import { detectChord, localizeChord } from '../../utils/chordDetection'
@@ -9,10 +9,11 @@ import { modelName } from '../../utils/midiDeviceNames'
 import { t } from '../../utils/i18n'
 import Tooltip from '../Tooltip'
 import MidiIcon from '../MidiIcon'
-import { usePractice, setHearMine, fixHandsFromPractice, type PracticeWay, type PracticeHand, type PracticeView } from '../../practice/practiceMode'
+import { usePractice, setHearMine, setRealSize, fixHandsFromPractice, type PracticeWay, type PracticeHand, type PracticeView } from '../../practice/practiceMode'
 import { useSession } from '../../practice/session'
 import { RAMP_ROUNDS, RAMP_START, RAMP_STEP } from '../../practice/take'
 import { useListen } from '../../practice/listen'
+import { firstRealKeys } from '../../utils/keyView'
 import { useSongVersions, hasVersionSwitch, switchVersion, VERSION_KINDS, type VersionKind } from '../../practice/songVersions'
 import { AMBER, barIcon, featLabel, featValue, toolBtn, BarPop, PopItem, popHeading, PopDivider, HandMarks, Reserve } from './practiceBar'
 
@@ -76,11 +77,11 @@ Settings › Practice: Every note, for each note of your part.`} placement="top"
 export default function PracticeStrip() {
   const playbar = useStore(s => s.practicePlaybar)
   const fingerHints = useStore(s => s.fingerHints)
-  const { way, hand, waitOn, level, view, onlyHand, ramp, hearMine, trial } = usePractice()
+  const { way, hand, waitOn, level, view, onlyHand, ramp, hearMine, hearOther, realSize, trial } = usePractice()
   const streak = useSession(s => s.ramp.streak)
   const set = usePractice.setState
-  const [open, setOpen] = useState<'' | 'mode' | 'hands' | 'version' | 'view' | 'midi'>('')
-  const refs = { mode: useRef<HTMLButtonElement>(null), hands: useRef<HTMLButtonElement>(null), version: useRef<HTMLButtonElement>(null), view: useRef<HTMLButtonElement>(null), midi: useRef<HTMLButtonElement>(null) }
+  const [open, setOpen] = useState<'' | 'mode' | 'hands' | 'version' | 'view' | 'size' | 'midi'>('')
+  const refs = { mode: useRef<HTMLButtonElement>(null), hands: useRef<HTMLButtonElement>(null), version: useRef<HTMLButtonElement>(null), view: useRef<HTMLButtonElement>(null), size: useRef<HTMLButtonElement>(null), midi: useRef<HTMLButtonElement>(null) }
   const toggle = (n: typeof open) => setOpen(o => (o === n ? '' : n))
   // ── The left side keeps to its third of the bar: where its words don't fit
   // (a narrow window, Speed up's count on), the labels go and the icons and
@@ -88,9 +89,10 @@ export default function PracticeStrip() {
   const leftRef = useRef<HTMLDivElement>(null)
   // 0: everything; 1: no labels; 2: also Speed up's count short and Wait as its icon
   const [compact, setCompact] = useState<0 | 1 | 2>(0)
+  const [, measureAgain] = useState(0)   // words shown already: draw once more, so the new width is measured
   // something changed what's there, or the room for it: the words first, again
   // (before the measuring below, so the measuring has the last word)
-  useLayoutEffect(() => { setCompact(0) }, [way, ramp, waitOn, hearMine, onlyHand, hand, trial, streak])
+  useLayoutEffect(() => { setCompact(0) }, [way, ramp, waitOn, hearMine, hearOther, onlyHand, hand, trial, streak])
   useLayoutEffect(() => {
     const el = leftRef.current
     if (el && compact < 2 && el.scrollWidth > el.clientWidth + 1) setCompact(c => (c < 2 ? (c + 1) as 1 | 2 : c))
@@ -98,7 +100,7 @@ export default function PracticeStrip() {
   useEffect(() => {
     const el = leftRef.current
     if (!el) return
-    const ro = new ResizeObserver(() => setCompact(0))
+    const ro = new ResizeObserver(() => { setCompact(0); measureAgain(n => n + 1) })
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
@@ -139,7 +141,7 @@ export default function PracticeStrip() {
     where === 'below'
       ? (n === 1 ? t`1 ${hand} note is below it.` : t`${n} ${hand} notes are below it.`)
       : (n === 1 ? t`1 ${hand} note is above it.` : t`${n} ${hand} notes are above it.`))
-  const handsOpens = handsChoice || !!onlyHand || rebuilt || beyond > 0
+  const handsOpens = !!onlyHand || rebuilt || beyond > 0   // the hand itself is chosen on the bar
   // ── Version: the song as written, or rebuilt by Orfeo (practice/songVersions.ts) ──
   const versions = useSongVersions()
   const showVersions = hasVersionSwitch(versions)
@@ -227,18 +229,27 @@ export default function PracticeStrip() {
         <Tooltip title={t`Hands`} placement="top" disabled={open === 'hands'}
           description={(trial ? t`Trying it as it is: both hands, with Orfeo's guess at which hand plays what. A lesson lets you play one hand alone.`
             : onlyHand ? t`The song's piano is for one hand only.`
-            : handsChoice ? t`Which hand you play; Orfeo plays the other. Click to choose.`
+            : handsChoice ? t`Which hand you play: one alone, or both. The song waits only for the hand you chose.`
             : t`${ways[way].name} is always both hands.`) + (beyond > 0 ? '\n' + t`Some notes of your part are beyond your keyboard: click to see them.` : '')}>
-          <button ref={refs.hands} data-tour="practice-hands" onClick={() => handsOpens && toggle('hands')} style={toolBtn(!handsOpens)} aria-label={t`Hands`} aria-expanded={open === 'hands'}>
+          <button ref={refs.hands} data-tour="practice-hands" onClick={() => handsOpens && toggle('hands')} style={{ ...toolBtn(!handsOpens && !handsChoice), ...(handsOpens ? {} : { cursor: 'default' }) }} aria-label={t`Hands`} aria-expanded={open === 'hands'}>
             <Hand {...barIcon} />
             {!compact && <span style={featLabel}>{t`Hands:`}</span>}
-            <Reserve options={[handName.L, handName.R, handName.B].map((x, i) => <span key={i} style={featValue}>{x}</span>)}>
-              <span style={featValue}>{handName[shownHand]}</span>
-            </Reserve>
-            <Reserve options={[<HandMarks key="b" hand="B" />]}><HandMarks hand={shownHand} /></Reserve>
+            {!handsChoice && <span style={featValue}>{handName[shownHand]}</span>}
+            {!handsChoice && <HandMarks hand={shownHand} />}
             {beyond > 0 && !octaveIn && <span aria-hidden style={{ width: 6, height: 6, borderRadius: '50%', background: AMBER, flex: 'none' }} />}
           </button>
         </Tooltip>
+        {handsChoice && (
+          <div role="radiogroup" aria-label={t`Hands`} style={{ display: 'flex', gap: 4, flexShrink: 0, marginLeft: compact ? -8 : -14 }}>
+            {(['L', 'B', 'R'] as PracticeHand[]).map(h => (
+              <button key={h} role="radio" aria-checked={hand === h} onClick={() => set({ hand: h })} style={{
+                ...featValue, display: 'inline-flex', alignItems: 'center', gap: 6, height: 28, padding: compact ? '0 7px' : '0 10px', cursor: 'pointer',
+                borderRadius: 'var(--radius-md)', border: `1px solid ${hand === h ? AMBER : 'var(--text-muted)'}`,
+                background: hand === h ? AMBER : 'var(--bg-tile)', color: hand === h ? 'var(--text-on-amber)' : 'var(--text-active)',
+              }}>{hand !== h && <HandMarks hand={h} />}{handName[h]}</button>
+            ))}
+          </div>
+        )}
         {open === 'hands' && (
           <BarPop anchor={refs.hands.current} up width={230} onClose={close} label={t`Hands`}>
             <div style={popHeading}>{t`Hands`}</div>
@@ -251,11 +262,7 @@ export default function PracticeStrip() {
                   {t`Two hands? Edit`}
                 </PopItem>
               </>
-            ) : handsChoice ? (['L', 'R', 'B'] as PracticeHand[]).map(h => (
-              <PopItem key={h} on={hand === h} onClick={() => { set({ hand: h }); close() }}>
-                <HandMarks hand={h} />{h === 'L' ? t`Left hand` : h === 'R' ? t`Right hand` : t`Both hands`}
-              </PopItem>
-            )) : (
+            ) : !handsChoice && (
               <div style={{ padding: '4px 14px 8px', fontSize: 12, lineHeight: 1.4, color: 'var(--text-muted)' }}>{t`${ways[way].name} is always both hands.`}</div>
             )}
             {beyond > 0 && reach && (
@@ -302,6 +309,17 @@ export default function PracticeStrip() {
             <button data-tour="practice-mine" onClick={() => setHearMine(!hearMine)} style={toolBtn()} aria-pressed={hearMine} aria-label={t`My part`}>
               {hearMine ? <Volume2 {...barIcon} /> : <VolumeX {...barIcon} />}
               {!compact && <span style={featLabel}>{t`My part`}</span>}
+            </button>
+          </Tooltip>
+        )}
+
+        {/* one hand practised: the other one, heard or not */}
+        {handsChoice && hand !== 'B' && (
+          <Tooltip title={hearOther ? t`Other hand: heard` : t`Other hand: silent`} placement="top"
+            description={hearOther ? t`Orfeo plays the hand you aren't practising.\nClick for your hand alone.` : t`Only the hand you practise.\nClick to hear Orfeo play the other one along with you.`}>
+            <button onClick={() => set({ hearOther: !hearOther })} style={toolBtn()} aria-pressed={hearOther} aria-label={t`Other hand`}>
+              {hearOther ? <Volume2 {...barIcon} /> : <VolumeX {...barIcon} />}
+              {compact < 2 && <span style={featLabel}>{t`Other hand`}</span>}
             </button>
           </Tooltip>
         )}
@@ -391,6 +409,24 @@ export default function PracticeStrip() {
           </BarPop>
         )}
 
+        <Tooltip title={realSize ? t`Real size: on` : t`Real size: off`} placement="top" disabled={open === 'size'}
+          description={t`Keys as big as your piano's, for a screen that stands right behind it: every key on the screen over the same key of the piano.`}>
+          <button ref={refs.size} onClick={() => { if (!realSize) setRealSize(true); toggle('size') }} style={toolBtn()} aria-label={t`Real size`} aria-expanded={open === 'size'}>
+            <Ruler {...barIcon} />
+            {compact < 2 && <span style={featLabel}>{t`Real size:`}</span>}
+            {compact < 2 && (
+              <Reserve options={[t`On`, t`Off`].map((x, i) => <span key={i} style={featValue}>{x}</span>)}>
+                <span style={featValue}>{realSize ? t`On` : t`Off`}</span>
+              </Reserve>
+            )}
+          </button>
+        </Tooltip>
+        {open === 'size' && (
+          <BarPop anchor={refs.size.current} up align="right" width={360} onClose={close} label={t`Real size`}>
+            <RealSizePanel />
+          </BarPop>
+        )}
+
         {view === 'roll' && (
           <Tooltip title={playbar ? t`Playbar: on` : t`Playbar: off`} placement="top"
             description={t`The line where the notes meet the keys.\nOff, the notes fall straight onto the keyboard.`}>
@@ -424,6 +460,56 @@ export default function PracticeStrip() {
         )}
       </div>
     </div>
+  )
+}
+
+// ── Real size: fit the keys on the screen to the piano's, in two steps ───────
+// Middle C stays where you put it while the keys grow, so step 2 never undoes step 1.
+function RealSizePanel() {
+  const on = usePractice(s => s.realSize)
+  const keys = usePractice(s => s.realKeys)
+  const first = firstRealKeys()
+  const width = window.innerWidth * window.devicePixelRatio
+  const put = (next: Partial<{ key: number; c: number }>) => usePractice.setState(s => ({ realKeys: { ...(s.realKeys ?? first), ...next } }))
+  const row = (label: string, less: string, more: string, value: number, min: number, max: number, step: number, set: (v: number) => void) => {
+    const to = (v: number) => set(Math.max(min, Math.min(max, v)))
+    const nudge = (name: string, d: number, Icon: typeof Plus) => (
+      <button onClick={() => to(value + d)} aria-label={name} title={name} style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, flex: 'none', cursor: 'pointer',
+        borderRadius: 'var(--radius-md)', border: '1px solid var(--text-muted)', background: 'var(--bg-tile)', color: 'var(--text-active)',
+      }}><Icon size={14} /></button>
+    )
+    return (
+      <div style={{ padding: '6px 14px 10px' }}>
+        <div style={{ fontSize: 12, lineHeight: 1.4, color: 'var(--text-default)', paddingBottom: 6 }}>{label}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          {nudge(less, -step, Minus)}
+          <input type="range" min={min} max={max} step="any" value={value} aria-label={label} onChange={e => to(Number(e.target.value))}
+            className="orfeo-slider-amber" style={{ flex: 1, '--fill': `${(value - min) / (max - min) * 100}%` } as CSSProperties} />
+          {nudge(more, step, Plus)}
+        </div>
+      </div>
+    )
+  }
+  return (
+    <>
+      <PopItem on={on} onClick={() => setRealSize(!on)} hint={t`Make Orfeo's window fill the screen first, and put the screen right behind the piano.`}>
+        <Ruler size={14} color={AMBER} />
+        <span style={{ flex: 1 }}>{t`Keys as big as your piano's`}</span>
+        <MiniSwitch on={on} />
+      </PopItem>
+      {on && keys && (
+        <>
+          <PopDivider />
+          {row(t`1. Slide the keys until middle C (C4) is right over your piano's middle C.`, t`A little to the left`, t`A little to the right`,
+            keys.c, 0, width, 1, c => put({ c }))}
+          {/* a sixth of a pixel: at the screen's edge, some 15 keys away, about half a millimetre */}
+          {row(t`2. Change their size until the keys at both edges are over your piano's keys too.`, t`A little smaller`, t`A little bigger`,
+            keys.key, first.key * 0.5, first.key * 2, 1 / 6, key => put({ key }))}
+          <PopItem onClick={() => usePractice.setState({ realKeys: first })}>{t`Back to a piano's usual size`}</PopItem>
+        </>
+      )}
+    </>
   )
 }
 

@@ -2,7 +2,7 @@ import { useStore, playerTrackFlags } from '../store'
 import { useMidiSettings } from '../store/midiSettings'
 import type { ParsedMidi, ParsedNote, TrackState } from '../types'
 import { usePractice, practiceGate, enterPractice, leavePractice, setBand, setBandPreset, setHearMine, speedPercent, setSpeedPercent } from './practiceMode'
-import { isShown } from '../utils/trackShown'
+import { isShown, isOnRoll } from '../utils/trackShown'
 
 const notes = (hand: 'L' | 'R', from: number): ParsedNote[] =>
   Array.from({ length: 60 }, (_, i) => ({ midi: from + (i % 8), time: i * 0.5, duration: 0.4, velocity: 0.7, trackIndex: 0, hand, handConfidence: 0.95 } as ParsedNote))
@@ -60,7 +60,9 @@ export function runPracticeModeTest(): number {
   const [left, bass, strings, right] = s.tracks
   check(left.practiceHand === 'L' && right.practiceHand === 'R', 'each hand track knows its hand')
   check(right.muted && isShown(right, false), 'right hand practised: silent but shown')
-  check(!left.muted && isShown(left, false), 'the left hand plays along, shown')
+  check(left.muted && isOnRoll(left, false) && !isShown(left, false), 'one hand alone: the left is silent too, on the roll, its keys dark')
+  usePractice.setState({ hearOther: true })
+  check(!useStore.getState().tracks[0].muted && useStore.getState().tracks[3].muted && isShown(useStore.getState().tracks[0], false), 'Other hand on: the left plays along and lights its keys')
   const piano = right
   check(bass.muted && !bass.visible && strings.muted && !strings.visible, 'the band: muted and hidden')
   check(s.keyboardSize === 88 && s.keyboardMode === 'docked', 'a 37-key keyboard becomes 88, docked')

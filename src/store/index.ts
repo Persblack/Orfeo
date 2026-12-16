@@ -527,7 +527,7 @@ interface OrfeoStore {
   // practice mode: show a band keyboard's notes on the piano roll (TrackState.practiceOnRoll)
   setPracticeOnRoll: (index: number, on: boolean) => void
   // the hand you practise is silent (unless you hear it too); the other is heard
-  setPracticeSound: (hand: 'L' | 'B' | 'R', hearMine: boolean) => void
+  setPracticeSound: (hand: 'L' | 'B' | 'R', hearMine: boolean, hearOther?: boolean) => void
   // Mute is sound only; what shows on the roll and keyboard is the eye (visible)
   setTrackMuted: (index: number, muted: boolean) => void
 
@@ -1333,18 +1333,18 @@ export const useStore = create<OrfeoStore>((set, get) => ({
       if (!s.practiceActive) _practiceSnapshot = new Map(s.tracks.map(t => [t.index, { muted: t.muted, visible: t.visible, solo: t.solo }]))
       return { practiceActive: true, tracks: s.tracks.map(t => hands[t.index]
         ? { ...t, practicePart: true, practiceHand: hands[t.index], muted: true, visible: true, solo: false }
-        : { ...t, practicePart: undefined, practiceHand: undefined, practiceOnRoll: false, muted: true, visible: false, solo: false }) }
+        : { ...t, practicePart: undefined, practiceHand: undefined, practiceQuiet: undefined, practiceOnRoll: false, muted: true, visible: false, solo: false }) }
     }
     const snap = _practiceSnapshot
     _practiceSnapshot = null
     return { practiceActive: false, tracks: s.tracks.map(t => {
-      const { practicePart: _p, practiceHand: _h, practiceOnRoll: _r, ...rest } = t
+      const { practicePart: _p, practiceHand: _h, practiceOnRoll: _r, practiceQuiet: _q, ...rest } = t
       return { ...rest, ...(snap?.get(t.index) ?? {}) }
     }) }
   }),
-  setPracticeSound: (hand, hearMine) => set((s) => s.practiceActive
+  setPracticeSound: (hand, hearMine, hearOther = true) => set((s) => s.practiceActive
     ? { tracks: s.tracks.map(t => (t.practicePart
-        ? { ...t, muted: hand === 'B' || t.practiceHand === hand ? !hearMine : false }
+        ? hand === 'B' || t.practiceHand === hand ? { ...t, muted: !hearMine, practiceQuiet: false } : { ...t, muted: !hearOther, practiceQuiet: !hearOther }
         : t)) }
     : {}),
 

@@ -155,6 +155,8 @@ export interface TrackState {
   practicePart?: boolean
   // which hand this piano track is, in practice mode (the song has one track per hand)
   practiceHand?: 'L' | 'R'
+  // the hand you aren't practising, silent: drawn on the roll, never lit on the keyboard
+  practiceQuiet?: boolean
   // practice mode: a keyboard in the band (organ, harpsichord, another piano)
   // drawn on the piano roll too, faded in its own colour, so its harmony can be
   // read; never on the keyboard or the score, never waited for (off by default)

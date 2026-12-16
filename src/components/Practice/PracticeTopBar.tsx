@@ -219,7 +219,7 @@ export default function PracticeTopBar() {
                 <div key={tr.index} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px' }}>
                   <HandMarks hand={tr.practiceHand === 'L' ? 'L' : 'R'} />
                   <span style={{ flex: 1, fontSize: 13, color: 'var(--text-active)', whiteSpace: 'nowrap' }}>{tr.practiceHand === 'L' ? t`Left hand` : t`Right hand`}</span>
-                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{mine(tr) ? (tr.muted ? t`Your part is silent` : t`Your part is heard`) : t`Plays along`}</span>
+                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{mine(tr) ? (tr.muted ? t`Your part is silent` : t`Your part is heard`) : tr.muted ? t`Silent` : t`Plays along`}</span>
                 </div>
               ))}
               {band.length > 0 && <PopDivider />}

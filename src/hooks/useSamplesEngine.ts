@@ -1049,7 +1049,7 @@ export function useSamplesEngine() {
     // player on every fader mousemove — dozens of times a second — which is
     // what was stuttering/pausing playback while dragging a Console fader. ───
     const scheduleSignature = (ts: ReturnType<typeof useStore.getState>['tracks']) =>
-      ts.map(t => (t.muted ? 'm' : t.solo ? 's' : '.') + (t.showOnKeyboard ? 'k' : '.') + (t.visible ? 'v' : '.') + t.program).join(',')
+      ts.map(t => (t.muted ? 'm' : t.solo ? 's' : '.') + (t.showOnKeyboard ? 'k' : '.') + (t.visible ? 'v' : '.') + (t.practiceQuiet ? 'q' : '') + t.program).join(',')
     let prevSignature = scheduleSignature(useStore.getState().tracks)
 
     const unsub = useStore.subscribe((state) => {

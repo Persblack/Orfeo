@@ -65,7 +65,9 @@ export function foldIntoRange(midi: number, min: number, max: number): number {
 // so the keyboard and the piano roll can both look at any stretch of it — and
 // glide from one keyboard size to another — through one "view": the white-key
 // position its left edge sits at (v0) and how many white keys it spans (vw).
-export interface KeyView { v0: number; vw: number }
+// real: keys as wide as a real piano's (practice mode), a stretch of the 88 that
+// the roll follows exactly, however few keys fit
+export interface KeyView { v0: number; vw: number; real?: boolean }
 
 // white keys below this note (note 0 counted from)
 export function whitesBelow(midi: number): number {
@@ -141,7 +143,7 @@ export function portableFloatWidth(size: number): number {
 }
 
 export function rollView(view: KeyView, lo: number, hi: number): { view: KeyView; lo: number; hi: number } {
-  if (view.vw >= NORMAL_WHITES) return { view, lo, hi }
+  if (view.real || view.vw >= NORMAL_WHITES) return { view, lo, hi }
   const first = whitesBelow(PIANO_LOW), last = whitesBelow(PIANO_HIGH + 1)
   const v0 = Math.max(first, Math.min(last - NORMAL_WHITES, view.v0 - (NORMAL_WHITES - view.vw) / 2))
   let l = lo, h = hi

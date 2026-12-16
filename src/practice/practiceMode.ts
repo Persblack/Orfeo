@@ -6,6 +6,7 @@ import { pianoSongPractice } from './pianoSong'
 import { useStore } from '../store'
 import { useMidiSettings } from '../store/midiSettings'
 import { songPracticeState, isPracticePiano, PRACTICE_PREP_VISIBLE, type SongPractice } from '../utils/practiceReadiness'
+import { setRealKeys, firstRealKeys, type RealKeys } from '../utils/keyView'
 import type { KeyboardSize } from '../types'
 import type { DetectedKey } from '../utils/keyDetection'
 import { NES } from '../utils/noteEditorState'
@@ -41,6 +42,9 @@ interface PracticeUi {
   level: 1 | 2 | 3          // Performance only
   view: PracticeView
   hearMine: boolean         // hear your own part quietly as a guide (Practise)
+  hearOther: boolean        // one hand practised: Orfeo plays the other one
+  realSize: boolean         // keys as wide as your piano's, over your piano's (utils/keyView.ts)
+  realKeys: RealKeys | null // how wide, and where (null: never set)
   ramp: boolean             // Practise: speed up gradually
   onlyHand: 'L' | 'R' | null  // the song's piano is one hand throughout: always that hand
   songReady: boolean        // a song ready to practise is open (else: pick one from the playlist)
@@ -52,7 +56,8 @@ interface PracticeUi {
 }
 
 export const usePractice = create<PracticeUi>(() => ({
-  active: false, way: 'practise', hand: 'B', waitOn: true, level: 1, view: 'roll', hearMine: false, ramp: false, onlyHand: null,
+  active: false, way: 'practise', hand: 'B', waitOn: true, level: 1, view: 'roll', hearMine: false, hearOther: false, ramp: false, onlyHand: null,
+  realSize: false, realKeys: null,
   songReady: false, notReady: null, trial: false, trialCard: false,
 }))
 
@@ -62,8 +67,8 @@ export const usePractice = create<PracticeUi>(() => ({
 // only when you play it, at 60 % of the song's speed. After that, what you choose (the way of
 // playing, hands, waiting, your part heard or not, the level, the view, what
 // you hear of the band) is kept: from song to song and from one day to the next.
-interface Choices { way: PracticeWay; hand: PracticeHand; waitOn: boolean; hearMine: boolean; level: 1 | 2 | 3; view: PracticeView; band: BandPreset; speed: number }
-const FIRST_CHOICES: Choices = { way: 'practise', hand: 'B', waitOn: true, hearMine: false, level: 1, view: 'roll', band: 'band', speed: 60 }
+interface Choices { way: PracticeWay; hand: PracticeHand; waitOn: boolean; hearMine: boolean; hearOther: boolean; level: 1 | 2 | 3; view: PracticeView; band: BandPreset; speed: number; realSize: boolean; realKeys: RealKeys | null }
+const FIRST_CHOICES: Choices = { way: 'practise', hand: 'B', waitOn: true, hearMine: false, hearOther: false, level: 1, view: 'roll', band: 'band', speed: 60, realSize: false, realKeys: null }
 let choices: Choices = { ...FIRST_CHOICES }
 let choicesLoaded = false
 void window.electronAPI?.getPrefs?.().then((p: any) => {
@@ -83,7 +88,7 @@ function rememberChoices(next: Partial<Choices>): void {
 /** A song loaded in practice mode: your choices (the first time, the defaults) */
 function applySongDefaults(): void {
   const c = choices
-  usePractice.setState({ way: c.way, hand: c.hand, waitOn: c.waitOn, hearMine: c.hearMine, level: c.level, view: c.view, ramp: false })
+  usePractice.setState({ way: c.way, hand: c.hand, waitOn: c.waitOn, hearMine: c.hearMine, hearOther: c.hearOther, level: c.level, view: c.view, realSize: c.realSize, realKeys: c.realKeys, ramp: false })
   setBandPreset(c.band)
   if (c.way === 'practise') setSpeedPercent(c.speed)
 }
@@ -242,7 +247,7 @@ export function practisedHand(): PracticeHand {
 export function applySound(): void {
   const p = usePractice.getState()
   if (!p.active) return
-  useStore.getState().setPracticeSound(practisedHand(), p.way === 'practise' && p.hearMine)
+  useStore.getState().setPracticeSound(practisedHand(), p.way === 'practise' && p.hearMine, p.hearOther)
 }
 
 /** Fix hands: nothing is edited in practice mode, so leave it and open the
@@ -353,6 +358,11 @@ export function setTrialCard(open: boolean): void { usePractice.setState({ trial
 /** Hear your own part too (Practise): quietly, as a guide */
 export function setHearMine(on: boolean): void {
   usePractice.setState({ hearMine: on })
+}
+
+/** Keys as big as your piano's, on or off; the first time, at a piano's usual size */
+export function setRealSize(on: boolean): void {
+  usePractice.setState(p => ({ realSize: on, realKeys: p.realKeys ?? (on ? firstRealKeys() : null) }))
 }
 
 /** The band: in (every other track heard) or out (the piano alone) */
@@ -502,10 +512,12 @@ useStore.subscribe((s, prev) => { if (s.practicePlaybar !== prev.practicePlaybar
 usePractice.subscribe((p, prev) => {
   // what you choose while practising is kept for next time
   if (p.active && p.songReady && prev.active && (p.way !== prev.way || p.hand !== prev.hand || p.waitOn !== prev.waitOn
-    || p.hearMine !== prev.hearMine || p.level !== prev.level || p.view !== prev.view)) {
-    rememberChoices({ way: p.way, hand: p.hand, waitOn: p.waitOn, hearMine: p.hearMine, level: p.level, view: p.view })
+    || p.hearMine !== prev.hearMine || p.hearOther !== prev.hearOther || p.level !== prev.level || p.view !== prev.view
+    || p.realSize !== prev.realSize || p.realKeys !== prev.realKeys)) {
+    rememberChoices({ way: p.way, hand: p.hand, waitOn: p.waitOn, hearMine: p.hearMine, hearOther: p.hearOther, level: p.level, view: p.view, realSize: p.realSize, realKeys: p.realKeys })
   }
+  if (p.active !== prev.active || p.realSize !== prev.realSize || p.realKeys !== prev.realKeys) setRealKeys(p.active && p.realSize ? p.realKeys : null)
   if (p.active !== prev.active || p.view !== prev.view) applyPlaybar()
   if (p.way !== prev.way || p.level !== prev.level) applyWayRules()
-  if (p.way !== prev.way || p.hand !== prev.hand || p.hearMine !== prev.hearMine || (p.active && !prev.active)) applySound()
+  if (p.way !== prev.way || p.hand !== prev.hand || p.hearMine !== prev.hearMine || p.hearOther !== prev.hearOther || (p.active && !prev.active)) applySound()
 })
