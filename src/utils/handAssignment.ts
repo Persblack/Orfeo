@@ -193,17 +193,18 @@ export interface StavePair { upper: number; lower: number }
 //      and the rest of the names match, or
 //   2. they are the only two keyboard tracks on one MIDI channel (one channel
 //      = one sound; MuseScore, Sibelius and Finale write both staves there), or
-//   3. they are the only two tracks with one non-empty name.
+//   3. they are the only two tracks with one non-empty name, or
+//   4. they are the song's only two keyboard tracks and neither has a name.
 // Anything else — two tracks on different channels with different names — is
 // two instruments (piano + organ, Organ 1 + Organ 2), each with its own hands.
 // Only an exact pair counts: three tracks sharing a channel or a name are not
 // guessed into staves.
-// Rules 2 and 3 also need the two parts to look like two hands: clearly apart
+// Rules 2 to 4 also need the two parts to look like two hands: clearly apart
 // on average and hardly ever striking the same note together. Checked on the
 // whole library (scripts/hand-audit/pairs.mjs): one-channel staves sit 11–27
 // semitones apart; the one-channel pairs that were really two parts in one
 // register (two pianos, two choir lines) sat 0–6 apart.
-const CHANNEL_PAIR_MIN_GAP = 7    // semitones between averages, rule 2 with different names
+const CHANNEL_PAIR_MIN_GAP = 7    // semitones between averages, rule 2 with different names and rule 4
 const NAME_PAIR_MIN_GAP = 3       // rule 3, and rule 2 with the same name
 const PAIR_MAX_UNISONS = 0.02     // share of notes struck at once on the same key in both
 export function findStavePairs(tracks: HandTrack<HandInput>[]): StavePair[] {
@@ -250,6 +251,8 @@ export function findStavePairs(tracks: HandTrack<HandInput>[]): StavePair[] {
   }
   byKey(i => `ch${tracks[i].channel}`, (a, b) => sameName(a, b) ? NAME_PAIR_MIN_GAP : CHANNEL_PAIR_MIN_GAP)
   byKey(i => nameOf(i) ? `name:${nameOf(i).toLowerCase()}` : null, () => NAME_PAIR_MIN_GAP)
+  // 4. nothing but two unnamed tracks
+  byKey(i => live.length === 2 && !nameOf(i) ? 'unnamed' : null, () => CHANNEL_PAIR_MIN_GAP)
 
   return pairs
 }

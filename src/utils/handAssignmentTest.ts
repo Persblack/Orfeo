@@ -28,6 +28,7 @@ export function runHandAssignmentTest(): number {
   testHandNamedStaves()
   testSameRegisterPartsOnOneChannel()
   testThreeTracksOnOneChannelAreNotGuessedIntoStaves()
+  testTwoUnnamedTracks()
   testKeptNotesAreLeftAlone()
   return failures
 }
@@ -202,6 +203,15 @@ function testSameRegisterPartsOnOneChannel(): void {
   const b = [62, 65, 67, 69, 70].map((p, i) => n(p, i + 0.5))
   check(findStavePairs([track('PianoGrd', 4, a), track('', 4, b)]).length === 0, 'two same-register parts on one channel were paired')
   check(findStavePairs([track('Chorale (2)', 5, a), track('Chorale (3)', 5, b)]).length === 0, 'two choir lines were paired as staves')
+}
+
+// ── A plain piano file: two unnamed tracks, a channel each, nothing else ────
+function testTwoUnnamedTracks(): void {
+  const line = (midis: number[]): HandInput[] => midis.map((midi, i) => ({ midi, time: i * 0.5 }))
+  const low = line([57, 60, 64, 60]), high = line([71, 72, 74, 76])
+  check(JSON.stringify(findStavePairs([track('', 0, high), track('', 1, low)])) === JSON.stringify([{ upper: 0, lower: 1 }]), 'two unnamed tracks, clearly apart, are the two hands')
+  check(findStavePairs([track('', 0, high), track('', 1, line([69, 74, 71, 72]))]).length === 0, 'two unnamed tracks in one register were paired')
+  check(findStavePairs([track('', 0, high), track('', 1, low), track('Organ', 2, low, 'organ')]).length === 0, 'two unnamed tracks beside another keyboard were paired')
 }
 
 // ── Three keyboard tracks on one channel: not guessed into staves ───────────
