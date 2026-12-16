@@ -21,6 +21,7 @@ import { modalCloseButtonStyle, modalCloseButtonHoverColor, modalCloseButtonIdle
 import OrfeoMark from '../OrfeoMark'
 import { useStore, playerTrackFlags } from '../../store'
 import { parseMidiBuffer } from '../../utils/midiParser'
+import { openPianoBase64 } from '../../practice/pianoSong'
 import { detectKeyFromTracks, parseKeySignature } from '../../utils/keyDetection'
 import { bringToFront, MODAL_BASE_Z } from '../../utils/modalFocus'
 import { KEYBOARD_GROUPS, HAND_ASSIGN_GROUPS } from '../../utils/keyboardGroups'
@@ -1171,7 +1172,7 @@ export default function MidiEditor() {
     const mergeGroups: MergeGroup[] = pianos.length > 2 ? [pianos] : []
     const { rhMaxFingers, lhMaxFingers } = useStore.getState()
     return keepUnsavedAround(async () => {
-      const result = await window.electronAPI.saveMidiEditor({ filePath: state.filePath, outputPath: orfeoName(state.filePath), includedTracks, mergeGroups, rhMaxFingers, lhMaxFingers })
+      const result = await window.electronAPI.saveMidiEditor({ filePath: state.filePath, base64: openPianoBase64(midi), outputPath: orfeoName(state.filePath), includedTracks, mergeGroups, rhMaxFingers, lhMaxFingers })
       if (!(result.ok && result.base64 && result.fileName && result.filePath)) return false
       reloadFile(result.base64, result.fileName, result.filePath)
       useStore.getState().notifyLibrarySaved(result.filePath)
@@ -1438,7 +1439,7 @@ export default function MidiEditor() {
       if (mixer) saves.add('mixer')
       saved = await keepUnsavedAround(async () => {
         const result = await window.electronAPI.saveMidiEditor({
-          filePath: state.filePath, outputPath: finalOutput, includedTracks, mergeGroups, mixer,
+          filePath: state.filePath, base64: openPianoBase64(midi), outputPath: finalOutput, includedTracks, mergeGroups, mixer,
           rhMaxFingers, lhMaxFingers,
           bpmRatio: tempoKeyPayload?.bpmRatio, transposeSemitones: tempoKeyPayload?.transposeSemitones, finalKey: tempoKeyPayload?.finalKey,
         })

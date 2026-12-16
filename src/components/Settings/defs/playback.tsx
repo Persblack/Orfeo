@@ -1,10 +1,10 @@
-import { AudioLines, Timer, TriangleAlert, Save, Hand, Repeat, Focus, Pause, SkipForward, Gauge, ArrowUpRight, Eye } from 'lucide-react'
+import { AudioLines, Timer, TriangleAlert, Save, Hand, Repeat, Focus, Pause, SkipForward, Piano, Gauge, ArrowUpRight, Eye } from 'lucide-react'
 import { Numbers } from '../../../utils/extraIcons'
 import { useStore } from '../../../store'
 import { t } from '../../../utils/i18n'
 import { Switch, OptionBtn, FingerStepper, InlineIcon, SubLabel, HelpText, ButtonRow } from '../controls'
 import type { SettingDef } from '../types'
-import { applySkipEmptyBarsChange } from '../../../utils/reloadOpenSong'
+import { applyPianoOnlyChange, applySkipEmptyBarsChange } from '../../../utils/reloadOpenSong'
 import { confirmDialog } from '../../../utils/confirmController'
 import { simAvailable } from '../../../utils/midiSimulator'
 import { holdNotesForTest } from '../../../hooks/useMidiInput'
@@ -157,6 +157,10 @@ export const PLAYBACK_DEFS: SettingDef[] = [
   {
     id: 'countIn', icon: Numbers, kind: 'switch', Extra: CountInExtra,
     Control: () => { const v = useStore(s => s.countInEnabled); return <Switch value={v} onChange={useStore.getState().setCountInEnabled} label={t`Count-in`} /> },
+  },
+  {
+    id: 'pianoOnly', icon: Piano, kind: 'switch',
+    Control: () => { const v = useStore(s => s.pianoOnly); return <Switch value={v} onChange={x => { useStore.getState().setPianoOnly(x); void applyPianoOnlyChange() }} label={t`Piano only`} /> },
   },
   {
     id: 'skipEmptyBars', icon: SkipForward, kind: 'switch', Extra: SkipEmptyBarsExtra,

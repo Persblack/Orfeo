@@ -17,6 +17,7 @@ import type { TrackState } from '../types'
 import { NES, buildNoteEditSummary } from './noteEditorState'
 import { computeTempoKeyPayload, saveTempoKeyChanges } from './tempoKeySave'
 import { parseMidiBuffer } from './midiParser'
+import { openPianoBase64 } from '../practice/pianoSong'
 import { carryCorrection } from './tempoCorrection'
 import { songKey } from './songIdentity'
 import { parseKeySignature, detectKeyFromTracks, formatKey } from './keyDetection'
@@ -194,7 +195,7 @@ export const saveMixer = () => keepUnsavedAround(async () => {
   const filePath = (s.midi as any)?._filePath as string | undefined
   if (!filePath) return false
   const result = await window.electronAPI.saveMixerChannels({
-    filePath, channels: mixerChanged().map(tr => ({ index: tr.index, volume: tr.volume, pan: tr.pan, chorus: tr.chorus, reverb: tr.reverb })),
+    filePath, base64: openPianoBase64(s.midi), channels: mixerChanged().map(tr => ({ index: tr.index, volume: tr.volume, pan: tr.pan, chorus: tr.chorus, reverb: tr.reverb })),
   })
   if (!result.ok || !result.base64 || !result.fileName || !result.filePath) return failed(result.message)
   loadSavedVersion(result.base64, result.fileName, result.filePath)
@@ -243,7 +244,7 @@ async function saveTogether(kinds: Set<UnsavedKind>): Promise<boolean> {
   if (kinds.has('tracks')) summary.push('Shown, lights and mute')
 
   const result = await window.electronAPI.saveMidiEditor({
-    filePath, outputPath: '', includedTracks, mergeGroups: [], mixer,
+    filePath, base64: openPianoBase64(s.midi), outputPath: '', includedTracks, mergeGroups: [], mixer,
     rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers,
     bpmRatio: tempo?.bpmRatio, transposeSemitones: tempo?.transposeSemitones, finalKey: tempo?.finalKey,
   })

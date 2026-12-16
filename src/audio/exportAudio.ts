@@ -77,7 +77,7 @@ async function loadSong(songPath: string, version: ExportVersion): Promise<{ mid
     // as it would open: empty bars at the start skipped when that's switched on
     const st = useStore.getState()
     const buf = bytes.buffer as ArrayBuffer
-    const midi = prepareSong(parseMidiBuffer(buf, r.fileName), { skip: st.skipEmptyBars, keepCountIn: st.keepDrumCountIn, correction: st.tempoCorrections[songKey(buf)] ?? null })
+    const midi = prepareSong(parseMidiBuffer(buf, r.fileName), { skip: st.skipEmptyBars, keepCountIn: st.keepDrumCountIn, pianoOnly: st.pianoOnly, hands: st, correction: st.tempoCorrections[songKey(buf)] ?? null })
     // a song that isn't open plays as the file has it
     const tracks = midi.tracks.map(t => ({ index: t.index, program: t.program, muted: false, solo: false, volume: 1, pan: 0, reverb: 0, chorus: 0 })) as unknown as TrackState[]
     _loaded = { path: songPath, song: { midi, tracks } }

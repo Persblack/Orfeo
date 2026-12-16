@@ -389,7 +389,7 @@ function apart(notes: ArrangedNote[]): ArrangedNote[] {
 const RANK: Record<ArrangedPart, number> = { tune: 0, bass: 1, piano: 2, harmony: 3 }
 /** The same key never struck twice at once or faster than `restrike`, in either
  *  hand (the more important note stays), and a held key stops where it's struck again */
-function tidy(notes: ArrangedNote[], restrike: number): ArrangedNote[] {
+export function tidy(notes: ArrangedNote[], restrike: number): ArrangedNote[] {
   const byKey = new Map<number, ArrangedNote[]>()
   for (const n of notes) { const l = byKey.get(n.midi) ?? []; l.push(n); byKey.set(n.midi, l) }
   const keep: ArrangedNote[] = []

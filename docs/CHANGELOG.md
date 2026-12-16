@@ -8,10 +8,14 @@
 ## [Unreleased]
 
 ### New
+- **Piano only.** Every song opens as one piano part for two hands, and everything else is left out: its own piano part, or its accordion or organ part, or, when it has neither, a piano part made from its other instruments. Ready to practise straight away, with nothing to prepare or approve. Your files are never changed. On by default: Settings › Playback › Piano only.
+- **Practice mode starts at 60 % of the song's speed**, and the speed you set is kept for the next song.
 - **Practice mode in every build, waiting for you from the start.** The song stops at each note or chord until you play it, and your part stays silent until you do (Wait and My part, in the practice bar, switch either off).
 - **Finger numbers on the falling notes**, in practice mode and in normal playback. Suggested fingering is on by default, and works for piano files with both hands in one track too. Settings › Practice › Fingering.
 - **Piano files with two unnamed tracks show their two hands.** They were read as two separate instruments when each track had its own MIDI channel.
 - **Install with winget.** On Windows you can now install Orfeo with `winget install SquareBow.Orfeo` and keep it current with `winget upgrade SquareBow.Orfeo`. Each new version reaches winget on its own, usually within a day. See [Install with winget](https://github.com/Squarebow/Orfeo/blob/main/docs/INSTALLATION.md#install-with-winget).
+- **Practice mode waits for every note again** when a keyboard's keys had been measured from two stray key presses. Orfeo took the keyboard for one of two keys and skipped all the others. Such a measurement is now refused, and one already saved is forgotten.
+- **Lesson arranger: Approve the hands works at any time**, whether or not the places Orfeo isn't sure of were listened to.
 
 ## [1.8.3] — 2. 12. 2026 — Guitar Pro files and small keyboards
 

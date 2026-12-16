@@ -1190,6 +1190,7 @@ ipcMain.handle('dialog:saveFile', async (_e, opts: { defaultPath: string; filter
 
 ipcMain.handle('editor:save', async (_e, payload: {
   filePath: string
+  base64?: string   // Piano only: the song as it's open (its tracks aren't the file's)
   outputPath: string
   includedTracks: { index: number; newProgram: number; name?: string; color?: string; splitHand?: 'L' | 'R'; visible?: boolean; showOnKeyboard?: boolean; muted?: boolean }[]
   mergeGroups: number[][]
@@ -1207,7 +1208,7 @@ ipcMain.handle('editor:save', async (_e, payload: {
 }) => {
   try {
     if (!payload.filePath) return { ok: false, message: t`No source file loaded` }
-    const midi = readMidi(readFileSync(payload.filePath))
+    const midi = readMidi(payload.base64 ? Buffer.from(payload.base64, 'base64') : readFileSync(payload.filePath))
 
     // ── Restore any hand tags the file already carries — name-suffix (whole-
     // track) or ORFEO_HAND_MAP (mixed-track, now possibly with a parallel
@@ -1560,11 +1561,12 @@ ipcMain.handle('editor:save', async (_e, payload: {
 // _ORFEO_vN versioning as editor:save, and logs one changelog entry.
 ipcMain.handle('mixer:save', async (_e, payload: {
   filePath: string
+  base64?: string   // Piano only: the song as it's open (its tracks aren't the file's)
   channels: { index: number; volume: number; pan: number; chorus: number; reverb: number }[]
 }) => {
   try {
     if (!payload.filePath) return { ok: false, message: t`No source file loaded` }
-    const midi = readMidi(readFileSync(payload.filePath))
+    const midi = readMidi(payload.base64 ? Buffer.from(payload.base64, 'base64') : readFileSync(payload.filePath))
 
     const noteTrackIndices: number[] = []
     midi.tracks.forEach((t, i) => { if (t.notes.length > 0) noteTrackIndices.push(i) })

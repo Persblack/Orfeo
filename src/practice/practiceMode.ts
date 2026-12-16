@@ -2,6 +2,7 @@ import { openLessonEdit } from './lessonEdit'
 import { create } from 'zustand'
 import { stagedTracks, type Staged } from './lessonArranger'
 import { openLessonArranger } from './arrangerHands'
+import { pianoSongPractice } from './pianoSong'
 import { useStore } from '../store'
 import { useMidiSettings } from '../store/midiSettings'
 import { songPracticeState, isPracticePiano, PRACTICE_PREP_VISIBLE, type SongPractice } from '../utils/practiceReadiness'
@@ -58,11 +59,11 @@ export const usePractice = create<PracticeUi>(() => ({
 // ── Your choices, remembered ─────────────────────────────────────────────────
 // The very first time practice mode opens: the whole band, Play along, both
 // hands, the song waiting for each note and your part silent, so a note sounds
-// only when you play it. After that, what you choose (the way of
+// only when you play it, at 60 % of the song's speed. After that, what you choose (the way of
 // playing, hands, waiting, your part heard or not, the level, the view, what
 // you hear of the band) is kept: from song to song and from one day to the next.
-interface Choices { way: PracticeWay; hand: PracticeHand; waitOn: boolean; hearMine: boolean; level: 1 | 2 | 3; view: PracticeView; band: BandPreset }
-const FIRST_CHOICES: Choices = { way: 'practise', hand: 'B', waitOn: true, hearMine: false, level: 1, view: 'roll', band: 'band' }
+interface Choices { way: PracticeWay; hand: PracticeHand; waitOn: boolean; hearMine: boolean; level: 1 | 2 | 3; view: PracticeView; band: BandPreset; speed: number }
+const FIRST_CHOICES: Choices = { way: 'practise', hand: 'B', waitOn: true, hearMine: false, level: 1, view: 'roll', band: 'band', speed: 60 }
 let choices: Choices = { ...FIRST_CHOICES }
 let choicesLoaded = false
 void window.electronAPI?.getPrefs?.().then((p: any) => {
@@ -84,6 +85,7 @@ function applySongDefaults(): void {
   const c = choices
   usePractice.setState({ way: c.way, hand: c.hand, waitOn: c.waitOn, hearMine: c.hearMine, level: c.level, view: c.view, ramp: false })
   setBandPreset(c.band)
+  if (c.way === 'practise') setSpeedPercent(c.speed)
 }
 
 // ── May practice mode open? ──────────────────────────────────────────────────
@@ -98,6 +100,8 @@ export function keyboardConnected(): boolean {
 export function currentSongPractice(staged?: Staged): SongPractice | null {
   const s = useStore.getState()
   if (!s.midi) return null
+  const piano = pianoSongPractice(s.midi)
+  if (piano) return piano
   const all = s.midi.tracks.map(t => {
     const ts = s.tracks.find(x => x.index === t.index)
     return { ...t, name: t.name ?? '', group: ts?.group ?? t.group, isDrum: ts?.isDrum ?? t.isDrum, trackName: ts?.trackName }
@@ -488,6 +492,11 @@ function applyPlaybar(): void {
   const want = !p.active ? null : p.view === 'split' ? false : p.view === 'roll' ? s.practicePlaybar : null
   if (s.playbarOverride !== want) useStore.setState({ playbarOverride: want })
 }
+// the speed you set in Play along is kept for the next song (Speed up gradually sets its own)
+useStore.subscribe((s, prev) => {
+  const p = usePractice.getState()
+  if (s.bpm !== prev.bpm && s.midi === prev.midi && p.active && p.songReady && p.way === 'practise' && !p.ramp) rememberChoices({ speed: speedPercent() })
+})
 useStore.subscribe((s, prev) => { if (s.practicePlaybar !== prev.practicePlaybar) applyPlaybar() })
 
 usePractice.subscribe((p, prev) => {

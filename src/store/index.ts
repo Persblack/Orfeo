@@ -16,7 +16,7 @@ import { checkTranslations } from '../i18n/updates'
 import { parseMidiBuffer } from '../utils/midiParser'
 import { songKey as computeSongKey } from '../utils/songIdentity'
 import { applyTempoCorrection, sanitizeCorrections, correctionToSong, correctionToFile, type SongTempoCorrection } from '../utils/tempoCorrection'
-import { prepareSong } from '../utils/prepareSong'
+import { fileBytes, prepareSong } from '../utils/prepareSong'
 import { TRUST_VERSION, type TrustResult } from '../utils/tempoTrust'
 import { velocityDropRatio, suggestCompressorPreset } from '../utils/velocityAnalysis'
 import { applyHandColors, isHex, handHex, followedHandColor, DEFAULT_HAND_LH, DEFAULT_HAND_RH } from '../utils/handPalette'
@@ -267,6 +267,9 @@ interface OrfeoStore {
   // songs open at their first musical bar; keepDrumCountIn keeps one or two
   // bars of plain drum clicks before it. Applied when a song is loaded.
   skipEmptyBars: boolean
+  // every song opens as its piano part for two hands, nothing else (practice/pianoSong.ts)
+  pianoOnly: boolean
+  setPianoOnly: (v: boolean) => void
   setSkipEmptyBars: (v: boolean) => void
   keepDrumCountIn: boolean
   setKeepDrumCountIn: (v: boolean) => void
@@ -757,10 +760,10 @@ export const useStore = create<OrfeoStore>((set, get) => ({
     // song is known by the file's own bytes, whether or not its empty bars
     // are skipped (prepareSong.ts); corrections are kept in the file's own
     // seconds and shifted to the song's. ─────────────────────────────────
-    const raw = midi._origRaw ?? midi._raw
+    const raw = fileBytes(midi)
     const key = raw ? computeSongKey(raw) : null
     const corr = key ? get().tempoCorrections[key] : undefined
-    midi = prepareSong(midi, { skip: get().skipEmptyBars, keepCountIn: get().keepDrumCountIn, correction: corr ?? null })
+    midi = prepareSong(midi, { skip: get().skipEmptyBars, keepCountIn: get().keepDrumCountIn, correction: corr ?? null, pianoOnly: get().pianoOnly, hands: { rhMaxFingers: get().rhMaxFingers, lhMaxFingers: get().lhMaxFingers } })
     if (corr) midi = applyTempoCorrection(midi, correctionToSong(corr, midi._leadSec ?? 0))
     // ── Apply ORFEO_TRACK_NAME / ORFEO_TRACK_COLOR overrides from header meta ──
     const orfeoNames = (midi as any)._orfeoTrackNames as Record<number, string> | undefined
@@ -1089,6 +1092,8 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   countInEnabled: false,
   setCountInEnabled: (countInEnabled) => set({ countInEnabled }),
   skipEmptyBars: false,
+  pianoOnly: false,   // on from the first start (restoreLibraryPrefs)
+  setPianoOnly: (pianoOnly) => set({ pianoOnly }),
   // never on together with Chord Transcription, whose charts number bars as
   // the file has them (switching one on switches the other off)
   setSkipEmptyBars: (skipEmptyBars) => set(skipEmptyBars ? { skipEmptyBars, chordTranscriptionEnabled: false } : { skipEmptyBars }),
@@ -1386,7 +1391,7 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   setOctaveIn: (octaveIn) => set({ octaveIn }),
   swapSongNotes: (next) => {
     // the song's stored beat correction, as setMidi applies it (the song is already prepared)
-    const raw = next._origRaw ?? next._raw
+    const raw = fileBytes(next)
     const key = raw ? computeSongKey(raw) : null
     const corr = key ? get().tempoCorrections[key] : undefined
     if (corr) next = applyTempoCorrection(next, correctionToSong(corr, next._leadSec ?? 0))
@@ -1619,6 +1624,7 @@ async function restoreLibraryPrefs() {
     if (prefs.tapTempoMode === 'beat' || prefs.tapTempoMode === 'bar') store.setTapTempoMode(prefs.tapTempoMode)
     if (typeof prefs.metronomeVolume === 'number') store.setMetronomeVolume(prefs.metronomeVolume)
     if (typeof prefs.countInEnabled === 'boolean') store.setCountInEnabled(prefs.countInEnabled)
+    store.setPianoOnly(prefs.pianoOnly !== false)
     if (typeof prefs.skipEmptyBars === 'boolean') store.setSkipEmptyBars(prefs.skipEmptyBars)
     if (typeof prefs.keepDrumCountIn === 'boolean') store.setKeepDrumCountIn(prefs.keepDrumCountIn)
     if (typeof prefs.countInBars === 'number') store.setCountInBars(prefs.countInBars)
@@ -1869,6 +1875,7 @@ let _prevHandsHeard: object | null = null
 let _prevMetronomeVolume: number | null = null
 let _prevCountInEnabled: boolean | null = null
 let _prevSkipEmptyBars: boolean | null = null
+let _prevPianoOnly: boolean | null = null
 let _prevKeepDrumCountIn: boolean | null = null
 let _prevSamplesIntroduced: boolean | null = null
 let _prevCountInBars: number | null = null
@@ -1962,6 +1969,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevMetronomeVolume = state.metronomeVolume
     _prevCountInEnabled = state.countInEnabled
     _prevSkipEmptyBars = state.skipEmptyBars
+    _prevPianoOnly = state.pianoOnly
     _prevKeepDrumCountIn = state.keepDrumCountIn
     _prevSamplesIntroduced = state.samplesIntroduced
     _prevCountInBars = state.countInBars
@@ -2058,6 +2066,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.metronomeVolume !== _prevMetronomeVolume ||
     state.countInEnabled !== _prevCountInEnabled ||
     state.skipEmptyBars !== _prevSkipEmptyBars ||
+    state.pianoOnly !== _prevPianoOnly ||
     state.keepDrumCountIn !== _prevKeepDrumCountIn ||
     state.samplesIntroduced !== _prevSamplesIntroduced ||
     state.countInBars !== _prevCountInBars ||
@@ -2146,6 +2155,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevMetronomeVolume = state.metronomeVolume
     _prevCountInEnabled = state.countInEnabled
     _prevSkipEmptyBars = state.skipEmptyBars
+    _prevPianoOnly = state.pianoOnly
     _prevKeepDrumCountIn = state.keepDrumCountIn
     _prevSamplesIntroduced = state.samplesIntroduced
     _prevCountInBars = state.countInBars
@@ -2240,6 +2250,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
       metronomeVolume: state.metronomeVolume,
       countInEnabled: state.countInEnabled,
       skipEmptyBars: state.skipEmptyBars,
+      pianoOnly: state.pianoOnly,
       keepDrumCountIn: state.keepDrumCountIn,
       samplesIntroduced: state.samplesIntroduced,
       countInBars: state.countInBars,
@@ -2327,7 +2338,7 @@ const _unsubCollapse = useStore.subscribe((state) => {
 
   // Identity of the loaded FILE, not the midi object — a Tap Tempo grid swap
   // (setBeatGrid) makes a new midi object for the same file mid-playback
-  const fileId = state.midi ? ((state.midi as any)._origRaw ?? (state.midi as any)._raw ?? state.midi) : null
+  const fileId = state.midi ? (fileBytes(state.midi) ?? state.midi) : null
   if (fileId !== _prevMidiForCollapse) {
     _prevMidiForCollapse = fileId
     if (_drawersAutoCollapsed) {

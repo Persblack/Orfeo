@@ -46,6 +46,12 @@ export function runPracticeModeTest(): number {
     check(p.way === 'practise' && p.hand === 'B' && !p.hearMine && p.waitOn && band.every(t => !t.muted), 'first time: band, Play along, both hands, waiting, your part silent')
     const mine = useStore.getState().tracks.filter(t => t.practicePart)
     check(mine.length === 2 && mine.every(t => t.muted), 'first time: Orfeo never plays your notes before you do')
+    check(speedPercent() === 60, `first time: slower than the song, got ${speedPercent()}`)
+    setSpeedPercent(45); leavePractice()
+    check(speedPercent() === 100, 'leaving: the song at its own speed')
+    enterPractice()
+    check(speedPercent() === 45, `the speed you chose is kept, got ${speedPercent()}`)
+    setSpeedPercent(100)
   }
   // from here on, the right hand practised alone, the band out
   usePractice.setState({ way: 'practise', hand: 'R', hearMine: false })

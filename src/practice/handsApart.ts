@@ -25,6 +25,7 @@ import { parseMidi, writeMidi } from 'midi-file'
 import { Midi } from '@tonejs/midi'
 import { useStore } from '../store'
 import { reloadOpenSong } from '../utils/reloadOpenSong'
+import { fileBytes } from '../utils/prepareSong'
 import type { ParsedMidi } from '../types'
 import { foldInto, type KeyRangeLike } from './keyboardReach'
 
@@ -192,8 +193,8 @@ export function songWithHandsApart(song: ParsedMidi, hands: Record<number, 'L' |
  *  back its notes: a session, the review and practice mode carry on as they were */
 export function sameSongSwap(a: ParsedMidi | null | undefined, b: ParsedMidi | null | undefined): boolean {
   if (!a || !b || !(a._movesSig || b._movesSig)) return false
-  const f = a._origRaw ?? a._raw
-  return !!f && f === (b._origRaw ?? b._raw)
+  const f = fileBytes(a)
+  return !!f && f === fileBytes(b)
 }
 
 // songs where nothing moves for a want: looked at once, not again on every change

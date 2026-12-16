@@ -6,6 +6,7 @@
 // shown / lights / mute) are put back on top (keepUnsavedAround).
 import { useStore } from '../store'
 import { parseMidiBuffer } from './midiParser'
+import { fileBytes } from './prepareSong'
 import { detectKeyFromTracks, parseKeySignature } from './keyDetection'
 import { confirmDiscardDirtyNoteEdits } from './noteEditorState'
 import { confirmDiscardDirtyTempoKey } from './tempoKeySave'
@@ -14,7 +15,7 @@ import { keepUnsavedAround } from './sessionSave'
 
 export async function reloadOpenSong(): Promise<void> {
   const m = useStore.getState().midi
-  const raw = m?._origRaw ?? m?._raw
+  const raw = fileBytes(m)
   if (!m || !raw) return
   await keepUnsavedAround(async () => {
     const parsed = parseMidiBuffer(raw, m.fileName, (m as any)._filePath ?? '')
@@ -25,11 +26,13 @@ export async function reloadOpenSong(): Promise<void> {
   }, new Set())
 }
 
-/** After either switch changed: apply it to the open song now (asking first
+/** After one of the switches changed: apply it to the open song now (asking first
  *  about unsaved edits); declined, it applies from the next song opened */
-export async function applySkipEmptyBarsChange(): Promise<void> {
+export const applySkipEmptyBarsChange = () => applyToOpenSong(t`Apply "Skip empty bars at the start" to the open song now?`)
+export const applyPianoOnlyChange = () => applyToOpenSong(t`Apply "Piano only" to the open song now?`)
+
+async function applyToOpenSong(message: string): Promise<void> {
   if (!useStore.getState().midi) return
-  const message = t`Apply "Skip empty bars at the start" to the open song now?`
   if (!(await confirmDiscardDirtyNoteEdits(message))) return
   if (!(await confirmDiscardDirtyTempoKey(message))) return
   await reloadOpenSong()

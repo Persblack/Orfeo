@@ -8,13 +8,19 @@
 // where it was cut. The file on disk is never touched.
 import { Midi } from '@tonejs/midi'
 import type { ParsedMidi } from '../types'
+import { pianoSong } from '../practice/pianoSong'
+import type { HandAssignOptions } from './handAssignment'
 import { parseMidiBuffer } from './midiParser'
 import { findLeadCut, EARLY } from './leadCut'
 import { trimSmfLead } from './smfLead'
 import { applyTempoCorrection, type SongTempoCorrection } from './tempoCorrection'
 
-export function prepareSong(parsed: ParsedMidi, o: { skip: boolean; keepCountIn: boolean; correction: SongTempoCorrection | null }): ParsedMidi {
+/** The song's bytes as the file on disk has them: what a song is known by, and read again from */
+export const fileBytes = (m: ParsedMidi | null | undefined): ArrayBuffer | undefined => m?._fileRaw ?? m?._origRaw ?? m?._raw
+
+export function prepareSong(parsed: ParsedMidi, o: { skip: boolean; keepCountIn: boolean; correction: SongTempoCorrection | null; pianoOnly?: boolean; hands?: HandAssignOptions }): ParsedMidi {
   if (parsed._origRaw) return parsed               // prepared already
+  if (o.pianoOnly) parsed = pianoSong(parsed, o.hands) ?? parsed
   const raw = parsed._raw
   parsed._origRaw = raw
   parsed._leadTick = 0
@@ -47,6 +53,7 @@ export function prepareSong(parsed: ParsedMidi, o: { skip: boolean; keepCountIn:
   if (bytes === raw) return parsed                  // SMPTE timing: no bars to cut on
   const short = parseMidiBuffer(bytes, parsed.fileName, (parsed as any)._filePath ?? '')
   short._origRaw = raw
+  short._fileRaw = parsed._fileRaw
   short._leadTick = tick
   short._leadSec = header.ticksToSeconds(tick)
   return short
