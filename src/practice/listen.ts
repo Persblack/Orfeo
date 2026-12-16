@@ -51,7 +51,9 @@ export function expectedNotes(song = useStore.getState().midi): Expected[] {
       out.push({ midi: n.midi + shift, time: n.time, hand: ts.practiceHand, bar: barOf(n.time, s.barStarts) ?? 1, dur: n.duration, track: ts.index, noteHand: n.hand, ...(f ? { finger: f.finger } : {}) })
     }
   }
-  return out
+  // a key both hands strike together is one press
+  const asked = new Set<string>()
+  return out.filter(e => { const k = `${e.midi}:${e.time}`; return !asked.has(k) && !!asked.add(k) })
 }
 
 // ── What the Dev Tools' panel reads ──────────────────────────────────────────

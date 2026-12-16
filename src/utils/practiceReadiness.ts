@@ -25,7 +25,7 @@ export const MAX_PRACTICE_PIANOS = 2
 export { MIN_PRACTICE_NOTES } from '../practice/songCheck'
 import { MIN_PRACTICE_NOTES } from '../practice/songCheck'
 
-export const HANDS_CROSSED_MAX = 0.05
+export const HANDS_CROSSED_MAX = 0.1   // the Amelie theme, two real hands, is at 8 % (its tune dips into the left hand's figure); the broken files start at 12 %
 const CROSS_BY = 4   // semitones: the left hand's top above the right hand's lowest by more than a major third
 /** Of the moments both hands start notes (together within a chord's grace), the
  *  share where the left hand plays clearly above the right */
@@ -58,7 +58,7 @@ export function countPracticePianos(rows: { group: string; isDrum?: boolean; inc
 export const NOT_A_PIANO_LESSON = new Set([6, 7])
 /** Raised with every change to what counts as ready: the background reading's
  *  kept answers (practice/handPrescan.ts) are then worked out again */
-export const READY_RULES = 9   // 9: a quiet hand beside its other hand is a hand (7. 12.); 7: the answer also says whether a song can become a lesson (the playlist's views); 8: a wind instrument's name counts only on one line (7. 12.)
+export const READY_RULES = 10   // 10: a right hand that dips into the left's figure for a while is still a right hand (16. 12.); 9: a quiet hand beside its other hand is a hand (7. 12.); 7: the answer also says whether a song can become a lesson (the playlist's views); 8: a wind instrument's name counts only on one line (7. 12.)
 export const isPracticePiano = (t: { group?: string; isDrum?: boolean; program?: number }): boolean =>
   t.group === 'piano' && !t.isDrum && !NOT_A_PIANO_LESSON.has(t.program ?? 0)
 

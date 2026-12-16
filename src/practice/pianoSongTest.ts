@@ -9,7 +9,8 @@ import { readMidi } from '../utils/midiBytes'
 import { fingerMeta } from '../utils/fingering'
 import { handsPlayable } from './songCheck'
 import { openPianoBase64, pianoSong, pianoSongPractice } from './pianoSong'
-import { practiceGate } from './practiceMode'
+import { enterPractice, leavePractice, practiceGate, usePractice } from './practiceMode'
+import { expectedNotes } from './listen'
 
 type Part = { name: string; program: number; channel?: number; notes: [midi: number, beat: number, beats?: number][] }
 const PPQ = 480
@@ -52,6 +53,24 @@ export function runPianoSongTest(): number {
   // the same key in both parts at once is asked for once
   const twice = pianoSong(song([{ name: 'Piano 1', program: 0, notes: right }, { name: 'Piano 2', program: 0, notes: [...left, ...right] }]))!
   check(twice.noteCount === 128, `doubled keys once, got ${twice.noteCount}`)
+
+  // the Amelie theme: two unnamed tracks, the left hand's figure all through, and a tune that
+  // dips into it for a while. The hands stay the file's own, every note of both
+  const figure = beats(400, i => [[52, 59, 55, 59][i % 4], i / 2, 0.45]), thumb = beats(200, i => [64, i, 0.45])
+  const tune2 = beats(160, i => [i < 148 ? 72 + (i % 5) : 55, i])
+  const amelie = pianoSong(song([{ name: '', program: 0, channel: 0, notes: tune2 }, { name: '', program: 0, channel: 2, notes: [...figure, ...thumb] }]))!
+  check(keys(amelie, 'Left').length === 600 && keys(amelie, 'Right').length === 160, `each hand keeps all its notes, got ${keys(amelie, 'Left').length} left, ${keys(amelie, 'Right').length} right`)
+  const both = amelie.tracks[0].notes.filter(n => amelie.tracks[1].notes.some(x => x.midi === n.midi && x.time === n.time)).length
+  check(both === 6, `with the keys both hands strike together, got ${both}`)
+  useMidiSettings.setState({ devices: [{ key: 'k', name: 'Keys', connected: true, portIds: ['p'] }] })
+  useStore.setState({ pianoOnly: true, practiceModeEnabled: true, noteEditorActive: false })
+  useStore.getState().setMidi(parseMidiBuffer(amelie._fileRaw!, 'Amelie.mid', 'C:/Amelie.mid'))
+  enterPractice()
+  const asks = (hand: 'L' | 'R' | 'B') => { usePractice.setState({ hand }); return expectedNotes().length }
+  check(asks('L') === 600 && asks('R') === 160, 'one hand practised: asked for all of it')
+  check(asks('B') === 760 - both, 'both hands: a shared key is one press')
+  leavePractice()
+  useStore.setState({ pianoOnly: false }); useStore.getState().setMidi(null); useMidiSettings.setState({ devices: [] })
 
   // no keyboard at all: made from the instruments, for two hands
   const strings = pianoSong(song([{ name: 'Violin', program: 40, notes: right }, { name: 'Viola', program: 41, notes: beats(32, i => [60 + (i % 3), i * 2]) }, { name: 'Cello', program: 42, notes: left }, drums]))!

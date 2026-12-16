@@ -91,7 +91,16 @@ export function pianoSong(m: ParsedMidi, options: HandAssignOptions = {}): Parse
   const part = pool.length > MAX_PRACTICE_PIANOS ? withoutCopies(pool) : pool
   let notes: HandNote[] = keyboards.length && part.length <= MAX_PRACTICE_PIANOS ? handNotes(m, part, options) : fromSeveral(m, part, keyboards.length > 0, options)
   // a key doubled by two parts is asked for once, and let go before it's struck again
-  notes = tidy((notes as any[]).filter(n => n.midi >= 21 && n.midi <= 108).map(n => ({ part: 'piano' as const, from: 0, ...n })), DOUBLED)
+  const all = (notes as any[]).filter(n => n.midi >= 21 && n.midi <= 108).map(n => ({ part: 'piano' as const, from: 0, ...n }))
+  const once = tidy(all, DOUBLED)
+  // a key both hands strike together stays in both, so each hand is whole when practised
+  // alone (played together, it's asked for once: listen.ts)
+  const other = new Map(once.map(n => [`${n.midi}:${n.hand}:${Math.round(n.time / DOUBLED)}`, n]))
+  const kept = new Set(once)
+  notes = [...once, ...all.filter(n => !kept.has(n)).flatMap(n => {
+    const k = [-1, 0, 1].map(d => other.get(`${n.midi}:${n.hand === 'L' ? 'R' : 'L'}:${Math.round(n.time / DOUBLED) + d}`)).find(x => x && Math.abs(x.time - n.time) < DOUBLED)
+    return k ? [{ ...n, time: k.time, duration: k.duration }] : []
+  })].sort((a, b) => a.time - b.time || a.midi - b.midi)
   if (!notes.length) return null
 
   const src = readMidi(new Uint8Array(raw))
