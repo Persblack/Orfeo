@@ -417,7 +417,7 @@ function HandsStep(p: ArrangerProps & { busy: string | null; run: Run; rebuild: 
           {total > 0 && <span style={{ ...dim, marginLeft: 'auto' }}>{t`${done} of ${total} done`}</span>}
         </div>
         <div style={text}>{places.length
-          ? t`Play each place and watch the colours: the left hand blue, the right hand pink. Right? Say so. Wrong? Fix moves the notes to the other hand.`
+          ? t`Play each place and watch the colours: the left hand blue, the right hand pink. Right? Say so. Wrong? Fix moves the notes to the other hand. Fine as it is? Just approve the hands.`
           : total === 0 ? ((midi as any)?._arranged ? t`Orfeo arranged this piano part, so every note is in the hand it chose. Listen through once, then approve the hands.` : t`Orfeo is sure of every note. Listen through once, then approve the hands.`) : t`Approve the hands, and the song is a lesson.`}</div>
         {places.map((pl, i) => {
           const on = handCheck?.index === i
@@ -440,7 +440,7 @@ function HandsStep(p: ArrangerProps & { busy: string | null; run: Run; rebuild: 
       <Footer note={t`Listening and saying they're right changes nothing in the song. Approve saves the hands into this version.`}>
         {places.length > 0 && <button data-no-drag="true" style={plainBtn} onClick={() => useStore.getState().setLessonArranger({ folded: true })}>{t`Listen place by place`}</button>}
         <Tooltip title={t`Approve the hands`} description={t`The song becomes a lesson: practice mode opens it with both hands as they are now.`}>
-          <button data-no-drag="true" style={disabled(amberBtn, !!p.busy || places.length > 0)} disabled={!!p.busy || places.length > 0}
+          <button data-no-drag="true" style={disabled(amberBtn, !!p.busy)} disabled={!!p.busy}
             onClick={() => void p.run('approve', () => approveArrangerHands(hands.left, hands.right))}>{p.busy === 'approve' ? t`Saving…` : t`Approve the hands`}</button>
         </Tooltip>
       </Footer>
