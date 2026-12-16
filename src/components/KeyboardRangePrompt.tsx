@@ -78,7 +78,7 @@ export function KeyboardRangePrompt() {
       </div>
 
       <div style={{ color: 'var(--text-default)', fontSize: 'var(--text-sm)', lineHeight: 1.55, minHeight: 44 }}>
-        {state.step === 'low' && <>{t`Press the`} <b style={{ color: 'var(--text-amber)' }}>{t`lowest`}</b> {t`key on your keyboard.`}</>}
+        {state.step === 'low' && <>{state.tooClose && <>{t`Those two keys are too close to be the ends of your keyboard.`} </>}{t`Press the`} <b style={{ color: 'var(--text-amber)' }}>{t`lowest`}</b> {t`key on your keyboard.`}</>}
         {state.step === 'high' && <>{t`Lowest key:`} <b>{label(state.low)}</b>. {t`Now press the`} <b style={{ color: 'var(--text-amber)' }}>{t`highest`}</b> {t`key.`}</>}
         {state.step === 'done' && (
           <>

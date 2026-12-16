@@ -25,6 +25,12 @@ export function runKeyboardRangeTest(): number {
   check(!isKeyRange({ low: -1, high: 96 }) && !isKeyRange({ low: 36, high: 128 }), 'outside MIDI is invalid')
   check(!isKeyRange({ low: '36', high: 96 }) && !isKeyRange(null) && !isKeyRange('x'), 'wrong types are invalid')
 
+  // 16. 12.: two keys pressed by mistake (91, 92) became the whole keyboard, so practice mode waited for nothing
+  check(!isKeyRange({ low: 91, high: 92 }), 'two keys are no keyboard')
+  check(isKeyRange({ low: 48, high: 72 }), 'a 25-key keyboard is')
+  const stray = pressKey(pressKey({ step: 'low' }, 91), 92)
+  check(stray.step === 'low' && !!stray.tooClose, 'two keys side by side start again')
+
   // The two presses
   let s: RangeStep = { step: 'low' }
   s = pressKey(s, 36)

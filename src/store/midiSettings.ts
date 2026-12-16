@@ -131,7 +131,7 @@ export const useMidiSettings = create<MidiState>((set) => ({
 
 // Same rule as utils/keyboardRange isKeyRange, kept here so this store loads nothing else
 const validRange = (r: any): r is KeyRange =>
-  !!r && Number.isInteger(r.low) && Number.isInteger(r.high) && r.low >= 0 && r.high <= 127 && r.low < r.high
+  !!r && Number.isInteger(r.low) && Number.isInteger(r.high) && r.low >= 0 && r.high <= 127 && r.high - r.low >= 23   // MIN_KEYS; a range saved from two stray keys is forgotten
 
 const validLights = (l: any): l is KeyLightSetup =>
   !!l && ['off', 'notes', 'partykeys', 'fingers', 'onesmart', 'vangoa'].includes(l.mode) && Number.isInteger(l.channel) && l.channel >= 1 && l.channel <= 16

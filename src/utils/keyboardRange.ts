@@ -11,12 +11,16 @@ import { getNoteLabel } from './noteNames'
 
 export interface KeyRange { low: number; high: number }
 
+/** the smallest keyboard taken seriously (two octaves): less is two keys pressed by
+ *  mistake, and practice mode would wait for nothing else (16. 12.: an 88-key piano kept as 2 keys) */
+export const MIN_KEYS = 24
+
 export const keyCount = (r: KeyRange) => r.high - r.low + 1
 
 export function isKeyRange(v: unknown): v is KeyRange {
   if (!v || typeof v !== 'object') return false
   const { low, high } = v as KeyRange
-  return Number.isInteger(low) && Number.isInteger(high) && low >= 0 && high <= 127 && low < high
+  return Number.isInteger(low) && Number.isInteger(high) && low >= 0 && high <= 127 && high - low + 1 >= MIN_KEYS
 }
 
 const SIZES: KeyboardSize[] = [61, 73, 88]
@@ -51,9 +55,10 @@ export function rangeLabel(r: KeyRange, naming: NoteNaming, acc: Accidentals): s
 
 // ── The two presses ──────────────────────────────────────────────────────────
 // First press = lowest, second = highest. Pressed the other way round, the two
-// are simply swapped; the same key twice waits for a different one.
+// are simply swapped; the same key twice waits for a different one; two keys
+// too close to be a keyboard's ends start again.
 export type RangeStep =
-  | { step: 'low' }
+  | { step: 'low'; tooClose?: boolean }
   | { step: 'high'; low: number }
   | { step: 'done'; range: KeyRange }
 
@@ -61,7 +66,8 @@ export function pressKey(s: RangeStep, note: number): RangeStep {
   if (s.step === 'low') return { step: 'high', low: note }
   if (s.step === 'high') {
     if (note === s.low) return s
-    return { step: 'done', range: { low: Math.min(s.low, note), high: Math.max(s.low, note) } }
+    const range = { low: Math.min(s.low, note), high: Math.max(s.low, note) }
+    return isKeyRange(range) ? { step: 'done', range } : { step: 'low', tooClose: true }   // not its two ends: from the start
   }
   return s
 }
