@@ -12,7 +12,7 @@ export interface GroupTab {
   name: string
   ids: SettingId[]
   key?: string              // to open the window on this tab (openSettingsWindow(group, key))
-  devOnly?: boolean         // shown in dev mode and test builds only (practice mode until 2.0)
+  devOnly?: boolean         // shown in dev mode and test builds only
   columns?: 2 | 3           // cards across (default 2); 3 = one row of equal-height cards
   wide?: SettingId[]        // full-width cards under the others
   stack?: SettingId[][]     // explicit columns, top to bottom; every column ends at the same line
@@ -61,11 +61,10 @@ export const GROUPS: GroupInfo[] = [
   { id: 'playback-editing', name: t`Playback`, intro: t`Shape playback`, manualUrl: 'https://orfeo.cc/docs/playing-midi-files',
     stack: [['countIn', 'skipEmptyBars', 'tempoDisplay', 'focusMode', 'mutedOnRoll', 'loopRegion', 'tapTempo', 'preciseScrubTime', 'explorerPause', 'tempoWarnings']] },
   { id: 'practice', name: t`Practice`, intro: t`Tools for practising`, manualUrl: 'https://orfeo.cc/docs/practicing-with-midi-files',
-    // practice mode and its score: dev mode and test builds until 2.0
     tabs: [
-      { key: 'practice-mode', name: t`Practice mode`, ids: ['practiceMode', 'practiceSummary', 'practicePlaybar', 'toPlayShows', 'handsApart', 'octaveIn', 'shareHands'], devOnly: true },
-      { key: 'score', name: t`Score`, ids: ['scoreWriting', 'scoreChords', 'scoreTriplets', 'scoreSwing', 'scoreVoices', 'scorePedal'], devOnly: true },
-      { key: 'fingering', name: t`Fingering`, ids: ['fingerHints', 'handSize', 'practiceFingering', 'scoreFingering'], devOnly: true },
+      { key: 'practice-mode', name: t`Practice mode`, ids: ['practiceMode', 'practiceSummary', 'practicePlaybar', 'toPlayShows', 'handsApart', 'octaveIn', 'shareHands'] },
+      { key: 'score', name: t`Score`, ids: ['scoreWriting', 'scoreChords', 'scoreTriplets', 'scoreSwing', 'scoreVoices', 'scorePedal'] },
+      { key: 'fingering', name: t`Fingering`, ids: ['fingerHints', 'handSize', 'practiceFingering', 'scoreFingering'] },
       { key: 'tools', name: t`Practice tools`, ids: ['stepThrough', 'chordPrompter', 'closePanels', 'handTags', 'maxFingers', 'reflectPianoRoll', 'starmap'] },
     ] },
   { id: 'editing', name: t`Editing`, intro: t`Edit your songs`, manualUrl: 'https://orfeo.cc/docs/editing-midi-files',
@@ -197,7 +196,7 @@ The falling notes, the sound and the lit keys move with them, and the waiting wa
     keywords: 'practice keyboard short range keys octave beyond reach low high 61 49 37 25' },
   { id: 'fingerHints', group: 'practice', name: t`Suggested fingering`, summary: t`Finger numbers worked out by Orfeo where you haven't set your own.`,
     description: t`Turn on to have Orfeo suggest a finger for every note you haven't fingered yourself, from the rules piano teachers use (stay in position, the thumb under in scales, the usual chord shapes, the thumb off black keys). 1 is the thumb and 5 the little finger, in both hands.
-It's only a suggestion: it can't know your hand or how the music is phrased, and it may not be the best technique for every passage. A teacher's fingering is better; your own numbers always win. Suggestions show hollow on the keyboard and grey on the score, and aren't saved with the song.`,
+It's only a suggestion: it can't know your hand or how the music is phrased, and it may not be the best technique for every passage. A teacher's fingering is better; your own numbers always win. Suggestions show hollow on the keyboard, and grey on the falling notes and the score, and aren't saved with the song.`,
     keywords: 'practice fingering suggested suggest automatic fingers numbers thumb help' },
   { id: 'maxFingers', group: 'practice', name: t`Max fingers`, summary: t`How many notes of a wide chord each hand takes.`,
     description: t`How many notes of a wide chord each hand takes when Orfeo works out the hands, before the rest goes to the other hand. The left hand counts from the bottom of the chord, the right from the top.`,
@@ -205,9 +204,9 @@ It's only a suggestion: it can't know your hand or how the music is phrased, and
   { id: 'handSize', group: 'practice', name: t`Hand size`, summary: t`How far your hand reaches, for suggested fingering.`,
     description: t`How far your hand stretches from thumb to little finger. Small: up to a 7th comfortably, an octave at most. Medium: an octave, a 9th at most. Large: a 9th, a 10th at most. Chords wider than your hand get no suggestion.`,
     keywords: 'hand size span stretch small medium large fingering' },
-  { id: 'practiceFingering', group: 'practice', name: t`Finger numbers on the keyboard`, summary: t`Your finger number on each key as you play it.`,
-    description: t`Turn on to show your fingering on the keyboard in practice mode: a number in a circle at the top of each key the part plays, 1 the thumb (while the song waits, on the keys it waits for). You set it in the Note Editor: select notes and press 1 to 5 (0 clears), or right-click. With Suggested fingering on, Orfeo's suggestions show hollow where you haven't set your own.`,
-    keywords: 'practice fingering fingers numbers thumb keyboard keys' },
+  { id: 'practiceFingering', group: 'practice', name: t`Finger numbers on notes and keys`, summary: t`The finger to use, on each falling note and key.`,
+    description: t`Turn on to show the fingering on the falling notes, 1 the thumb, and in practice mode also on the keyboard: a number in a circle at the top of each key the part plays (while the song waits, on the keys it waits for). You set it in the Note Editor: select notes and press 1 to 5 (0 clears), or right-click. With Suggested fingering on, Orfeo's suggestions show where you haven't set your own: grey on the notes, hollow on the keys.`,
+    keywords: 'practice fingering fingers numbers thumb keyboard keys falling notes piano roll' },
   { id: 'scoreFingering', group: 'practice', name: t`Finger numbers on the score`, summary: t`Your finger numbers above and below the notes.`,
     description: t`Turn on to show your fingering on the score: above the right hand's notes, below the left's. You set it in the Note Editor: select notes and press 1 to 5 (0 clears), or right-click.`,
     keywords: 'score fingering fingers numbers' },

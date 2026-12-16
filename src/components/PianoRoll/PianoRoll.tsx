@@ -22,6 +22,7 @@ import { drainHitEffects } from '../../utils/hitEffectQueue'
 import { isOnRoll } from '../../utils/trackShown'
 import { usePractice, practisedHand as practisedHandOf } from '../../practice/practiceMode'
 import { useReview } from '../../practice/reviewState'
+import { useFingerHints } from '../../practice/fingerHints'
 import { reviewMarks, REVIEW_COLORS } from '../../practice/review'
 import { t } from '../../utils/i18n'
 
@@ -495,6 +496,7 @@ export default function PianoRoll() {
       s.showBarNumbers !== prev.showBarNumbers ||
       s.barStarts !== prev.barStarts ||
       s.noteEditorActive !== prev.noteEditorActive ||
+      s.practiceFingering !== prev.practiceFingering ||
       playbarOn(s) !== playbarOn(prev) ||
       s.keyboardTopY !== prev.keyboardTopY ||
       s.hitEffectsEnabled !== prev.hitEffectsEnabled ||
@@ -508,6 +510,8 @@ export default function PianoRoll() {
   }), [])
   // the practice review: its passage and take change what's drawn
   useEffect(() => useReview.subscribe(() => { dirtyRef.current = true }), [])
+  // suggested fingering worked out again
+  useEffect(() => useFingerHints.subscribe(() => { dirtyRef.current = true }), [])
 
   // ── Wheel to scrub — disabled in edit mode ───────────────────────────────────
   useEffect(() => {
@@ -1050,10 +1054,10 @@ export default function PianoRoll() {
         const startIdx = lowerBound(flat, visStart - visibleSecs)
         // practice mode, one hand: the other hand's track plays along, drawn faded
         const practisedHand = usePractice.getState().active ? practisedHandOf() : 'B'
-        // fingering: the numbers on the notes in the Note Editor, where you set
-        // them (in practice mode they're on the keyboard: practice/keyFingers.ts)
-        const showFingers = noteEditorActive && NES.showFingersRef.current
-        const fingerMarks: { x: number; y: number; f: number; hint?: boolean }[] = []
+        // fingering: the numbers on the notes; the Note Editor, where you set
+        // them, has its own switch (the keys' numbers: practice/keyFingers.ts)
+        const showFingers = noteEditorActive ? NES.showFingersRef.current : storeRef.current.practiceFingering
+        const fingerMarks: { x: number; y: number; f: number; size: number; hint?: boolean }[] = []
         const hintsOn = useStore.getState().fingerHints
         for (let i = startIdx; i < flat.length; i++) {
           const note = flat[i]
@@ -1128,18 +1132,21 @@ export default function PianoRoll() {
           const finger = (note.noteRef as any)?.finger ?? note.src?.finger
           // Orfeo's suggestion where you haven't set one (Suggested fingering on): grey, in italics
           const hint = !finger && hintsOn ? ((note.noteRef as any)?.fingerHint ?? (note.src as any)?.fingerHint) : undefined
-          if (finger || hint) fingerMarks.push({ x: key.x + 1 + drawW / 2, y: botY - Math.min(8, noteH / 2), f: finger ?? hint, hint: !finger })
+          if ((finger || hint) && !otherHand && !bandKeys) {
+            // read from the piano while you play: bigger than in the editor, as far as the note is wide
+            const size = noteEditorActive ? 10 : Math.max(10, Math.min(16, drawW))
+            fingerMarks.push({ x: key.x + 1 + drawW / 2, y: botY - Math.min(size * 0.8, noteH / 2), f: finger ?? hint, size, hint: !finger })
+          }
         }
 
-        // ── Fingering in the Note Editor: the finger number on each note ──────
+        // ── Fingering: the finger number on each note ─────────────────────────
         if (showFingers) {
           if (ctx && fingerMarks.length) {
             ctx.save()
-            ctx.font = `bold 10px ${FONT_MONO_STR}`
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
             ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.fillStyle = '#ffffff'
             for (const m of fingerMarks) {
-              ctx.font = m.hint ? `italic 10px ${FONT_MONO_STR}` : `bold 10px ${FONT_MONO_STR}`
+              ctx.font = `${m.hint ? 'italic' : 'bold'} ${m.size}px ${FONT_MONO_STR}`
               ctx.fillStyle = m.hint ? '#b4b4bc' : '#ffffff'
               ctx.strokeText(String(m.f), m.x, m.y); ctx.fillText(String(m.f), m.x, m.y)
             }

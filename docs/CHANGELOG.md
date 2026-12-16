@@ -8,6 +8,9 @@
 ## [Unreleased]
 
 ### New
+- **Practice mode in every build, waiting for you from the start.** The song stops at each note or chord until you play it, and your part stays silent until you do (Wait and My part, in the practice bar, switch either off).
+- **Finger numbers on the falling notes**, in practice mode and in normal playback. Suggested fingering is on by default, and works for piano files with both hands in one track too. Settings › Practice › Fingering.
+- **Piano files with two unnamed tracks show their two hands.** They were read as two separate instruments when each track had its own MIDI channel.
 - **Install with winget.** On Windows you can now install Orfeo with `winget install SquareBow.Orfeo` and keep it current with `winget upgrade SquareBow.Orfeo`. Each new version reaches winget on its own, usually within a day. See [Install with winget](https://github.com/Squarebow/Orfeo/blob/main/docs/INSTALLATION.md#install-with-winget).
 
 ## [1.8.3] — 2. 12. 2026 — Guitar Pro files and small keyboards

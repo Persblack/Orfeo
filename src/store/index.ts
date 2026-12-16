@@ -572,7 +572,7 @@ interface OrfeoStore {
   // in the piano roll view. Null outside practice mode: playbarVisible rules.
   practicePlaybar: boolean                 // the switch, kept with the settings
   setPracticePlaybar: (v: boolean) => void
-  practiceFingering: boolean               // finger numbers on the piano roll in practice mode
+  practiceFingering: boolean               // finger numbers on the falling notes, and on the keys in practice mode
   fingerHints: boolean                     // suggested fingering where you haven't set your own (practice/fingerHints.ts)
   setFingerHints: (v: boolean) => void
   handsApart: boolean                      // practice mode: where the hands meet, notes moved an octave apart while practising (practice/handsApart.ts); the song never changes
@@ -1378,7 +1378,7 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   setPracticePlaybar: (practicePlaybar) => set({ practicePlaybar }),
   practiceFingering: true,
   setPracticeFingering: (practiceFingering) => set({ practiceFingering }),
-  fingerHints: false,
+  fingerHints: true,
   setFingerHints: (fingerHints) => set({ fingerHints }),
   handsApart: false,
   setHandsApart: (handsApart) => set({ handsApart }),

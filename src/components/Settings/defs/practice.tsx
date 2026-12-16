@@ -354,7 +354,7 @@ export const PRACTICE_DEFS: SettingDef[] = [
   },
   {
     id: 'practiceFingering', icon: Numbers, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
-    Control: () => { const v = useStore(s => s.practiceFingering); return <Switch value={v} onChange={useStore.getState().setPracticeFingering} label={t`Finger numbers on the keyboard`} /> },
+    Control: () => { const v = useStore(s => s.practiceFingering); return <Switch value={v} onChange={useStore.getState().setPracticeFingering} label={t`Finger numbers on notes and keys`} /> },
   },
 
   {

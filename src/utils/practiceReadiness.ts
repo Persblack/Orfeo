@@ -2,7 +2,6 @@ import type { ParsedNote } from '../types'
 import { assignHands, type HandAssignOptions } from './handAssignment'
 import { RESTORED_CONFIDENCE } from './handMetadata'
 import { getLowConfidencePassages } from './handPreview'
-import { simAvailable } from './midiSimulator'
 import { handsPlayable, tracksFaults, UNPLAYABLE_MAX, STACKED_MAX, TOO_FAST_MAX } from '../practice/songCheck'
 
 // ── Ready for practice? ──────────────────────────────────────────────────────
@@ -15,9 +14,8 @@ import { handsPlayable, tracksFaults, UNPLAYABLE_MAX, STACKED_MAX, TOO_FAST_MAX 
 // score's two staves, a track that is one hand throughout, or no passage left
 // where Orfeo was unsure and nobody confirmed or fixed it.
 
-// Shown in dev mode and test builds until practice mode itself ships: a
-// "Ready to practise" mark for a mode that doesn't exist yet would confuse.
-export const PRACTICE_PREP_VISIBLE = simAvailable
+// This fork shows practice mode in every build (upstream: dev and test builds until 2.0)
+export const PRACTICE_PREP_VISIBLE: boolean = true
 
 export const MAX_PRACTICE_PIANOS = 2
 // A piano track with fewer notes than this is a touch of colour in the band,

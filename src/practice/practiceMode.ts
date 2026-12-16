@@ -30,7 +30,6 @@ export type PracticeHand = 'L' | 'B' | 'R'
 export type PracticeView = 'roll' | 'split' | 'score'
 export const PRACTICE_SIZES: KeyboardSize[] = [61, 73, 88]
 
-// Shown in dev mode and test builds until 2.0 ships
 export const PRACTICE_VISIBLE = PRACTICE_PREP_VISIBLE
 
 interface PracticeUi {
@@ -52,17 +51,18 @@ interface PracticeUi {
 }
 
 export const usePractice = create<PracticeUi>(() => ({
-  active: false, way: 'practise', hand: 'B', waitOn: false, level: 1, view: 'roll', hearMine: true, ramp: false, onlyHand: null,
+  active: false, way: 'practise', hand: 'B', waitOn: true, level: 1, view: 'roll', hearMine: false, ramp: false, onlyHand: null,
   songReady: false, notReady: null, trial: false, trialCard: false,
 }))
 
 // ── Your choices, remembered ─────────────────────────────────────────────────
-// The very first time practice mode opens: the whole band, your part heard too,
-// Play along, both hands, no waiting. After that, what you choose (the way of
+// The very first time practice mode opens: the whole band, Play along, both
+// hands, the song waiting for each note and your part silent, so a note sounds
+// only when you play it. After that, what you choose (the way of
 // playing, hands, waiting, your part heard or not, the level, the view, what
 // you hear of the band) is kept: from song to song and from one day to the next.
 interface Choices { way: PracticeWay; hand: PracticeHand; waitOn: boolean; hearMine: boolean; level: 1 | 2 | 3; view: PracticeView; band: BandPreset }
-const FIRST_CHOICES: Choices = { way: 'practise', hand: 'B', waitOn: false, hearMine: true, level: 1, view: 'roll', band: 'band' }
+const FIRST_CHOICES: Choices = { way: 'practise', hand: 'B', waitOn: true, hearMine: false, level: 1, view: 'roll', band: 'band' }
 let choices: Choices = { ...FIRST_CHOICES }
 let choicesLoaded = false
 void window.electronAPI?.getPrefs?.().then((p: any) => {

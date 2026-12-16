@@ -41,9 +41,11 @@ export function runPracticeModeTest(): number {
   // ── In ──
   check(enterPractice() && usePractice.getState().active, 'enters')
   {
-    // the first time: the whole band, Play along, both hands, your part heard, no waiting
+    // the first time: the whole band, Play along, both hands, the song waits, and your part sounds only when you play it
     const p = usePractice.getState(), band = useStore.getState().tracks.filter(t => !t.practicePart)
-    check(p.way === 'practise' && p.hand === 'B' && p.hearMine && !p.waitOn && band.every(t => !t.muted), 'first time: band, Play along, both hands, your part heard, no waiting')
+    check(p.way === 'practise' && p.hand === 'B' && !p.hearMine && p.waitOn && band.every(t => !t.muted), 'first time: band, Play along, both hands, waiting, your part silent')
+    const mine = useStore.getState().tracks.filter(t => t.practicePart)
+    check(mine.length === 2 && mine.every(t => t.muted), 'first time: Orfeo never plays your notes before you do')
   }
   // from here on, the right hand practised alone, the band out
   usePractice.setState({ way: 'practise', hand: 'R', hearMine: false })
